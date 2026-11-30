@@ -1,0 +1,5 @@
+sdk.dir=/path/to/Android/sdk
+# 签名配置（自备密钥后填写，勿提交本文件）
+# storePassword=
+# keyAlias=
+# keyPassword=

@@ -1,0 +1,17 @@
+# Gradle / IDE
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+app/build/
+
+# 签名材料（绝不上传）
+local.properties
+keystore/
+*.jks
+*.keystore
+
+# 构建产物
+*.apk
+*.aab
