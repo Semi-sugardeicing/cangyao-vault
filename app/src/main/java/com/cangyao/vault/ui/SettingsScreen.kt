@@ -43,6 +43,7 @@ fun SettingsScreen(
     onTrash: () -> Unit,
     onBackup: () -> Unit,
     onClear: () -> Unit,
+    onUpdate: () -> Unit,
     onDevReset: () -> Unit,
 ) {
     val trash by vm.trash.collectAsState()
@@ -57,6 +58,8 @@ fun SettingsScreen(
     var devOpen by remember { mutableStateOf(false) }
     var showDevResetDialog by remember { mutableStateOf(false) }
     var devResetConfirm by remember { mutableStateOf("") }
+    // 版本号每次组合只问一次 PackageManager，别在重组里反复走 IPC
+    val appVersion = remember { com.cangyao.vault.data.UpdateChecker.currentVersion(ctx) }
     fun onVersionTap() {
         val now = System.currentTimeMillis()
         devClicks = if (now - lastClickAt <= 1500L) devClicks + 1 else 1
@@ -67,7 +70,7 @@ fun SettingsScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         TopBar("设置")
         Group("识别") {
-            SettingRow("认字和判断", "认字用系统自带的，判断用内置小模型；都不联网", pill = "内置")
+            SettingRow("认字和判断", "认字用系统自带的，判断用内置小模型；这条链路不联网", pill = "内置")
             SettingRow("只用规则、不跑模型", "老手机卡就打开；判断会退一步", switch = true, checked = false)
             SettingRow("密钥默认脱敏", "要看明文要点一下，10 秒自己盖回去", switch = true, checked = true)
         }
@@ -103,9 +106,18 @@ fun SettingsScreen(
             SettingRow("云同步", "没有这个功能，也不打算加", pill = "不需要")
             SettingRow("清空全部记录", "$count 条都会删掉，清完不能恢复", onClick = onClear, danger = true)
         }
+        Group("关于") {
+            SettingRow(
+                "检查更新",
+                "只在你点它时联网问一次 GitHub，不下载、不上传记录",
+                pill = "v$appVersion",
+                onClick = onUpdate,
+            )
+            SettingRow("隐私", "没有账号、没有统计，记录只在 /data 里加密放着")
+        }
         Spacer(Modifier.height(20.dp))
         Text(
-            "藏钥 1.1.0 · 数据只在这台手机上",
+            "藏钥 $appVersion · 数据只在这台手机上",
             Modifier.fillMaxWidth().clickable(onClick = ::onVersionTap),
             color = Muted, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
@@ -247,14 +259,18 @@ fun BackupScreen(vm: MainViewModel, onBack: () -> Unit) {
             ) { Text("导出备份文件") }
         }
         Group("导入") {
-            Text("只在这台手机上恢复。导入不会删掉现在的记录，同 id 会覆盖。", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 6.dp))
+            Text("只在这台手机上恢复。导入不会删掉现在的记录；和现有记录撞上同一条时，备份里那份会作为新记录加进来，两条都留着。", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 6.dp))
             val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
                 androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
             ) { uri ->
                 if (uri != null) scope.launch {
                     msg = try {
-                        withContext(Dispatchers.IO) { Backup.restore(ctx, uri) }
-                        "导入完成"
+                        val st = withContext(Dispatchers.IO) { Backup.restore(ctx, uri) }
+                        buildString {
+                            append("导入完成：新增 ${st.added} 条")
+                            if (st.deleted > 0) append("，其中 ${st.deleted} 条放进了回收站")
+                            if (st.skipped > 0) append("；${st.skipped} 条库里已经有，跳过了")
+                        }
                     } catch (e: Backup.InvalidBackupException) {
                         "备份文件内容不对，已拒绝导入：${e.message}"
                     } catch (e: Exception) {
@@ -403,7 +419,10 @@ object Backup {
         return list
     }
 
-    fun restore(ctx: Context, uri: android.net.Uri) {
+    /** 导入结果：新增几条、其中几条落在回收站、几条因为库里已经有同样的内容被跳过。 */
+    data class ImportStats(val added: Int, val deleted: Int, val skipped: Int)
+
+    fun restore(ctx: Context, uri: android.net.Uri): ImportStats {
         val bytes = ctx.contentResolver.openInputStream(uri)
             ?.use { it.readBytes() }
             ?: throw java.io.IOException("无法打开备份文件")
@@ -416,8 +435,29 @@ object Backup {
             throw InvalidBackupException("备份 JSON 结构不对：${e.message}")
         }
         val dao = VaultDatabase.get(ctx).dao()
-        kotlinx.coroutines.runBlocking { dao.upsertAll(list) }
+        // V3：同 id 直接 upsert 会静默覆盖现有记录。导入是「找回来」，不该吃掉现在的东西，
+        // 所以撞上的那几条换一个新 id 当新记录加进去，两条都留着。
+        val existing = kotlinx.coroutines.runBlocking { dao.allForBackup() }
+        val ids = existing.map { it.id }.toHashSet()
+        // 同一份备份再导一次不该翻倍：内容完全一样（不看 id 和时间）就算同一条，直接跳过。
+        val seen = existing.map { fingerprint(it) }.toHashSet()
+        val fresh = list.filter { seen.add(fingerprint(it)) }
+        val merged = fresh.map { item ->
+            if (item.id in ids) item.copy(id = java.util.UUID.randomUUID().toString()) else item
+        }
+        kotlinx.coroutines.runBlocking { dao.upsertAll(merged) }
+        return ImportStats(
+            added = merged.count { it.deletedAt == null },
+            deleted = merged.count { it.deletedAt != null },
+            skipped = list.size - fresh.size,
+        )
     }
+
+    private fun fingerprint(i: VaultItem): String =
+        listOf(
+            i.kind, i.name, i.fieldsJson, i.note, i.tags,
+            android.util.Base64.encodeToString(i.secretCipher, android.util.Base64.NO_WRAP),
+        ).joinToString("|")
 }
 
 // ---------------- 清空 ----------------
