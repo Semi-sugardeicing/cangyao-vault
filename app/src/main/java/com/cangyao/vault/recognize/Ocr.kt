@@ -31,7 +31,8 @@ class Ocr(private val ctx: Context) {
                 cont.resume(lines)
             }
             .addOnFailureListener { cont.resumeWithException(it) }
+            // 每次识别都新建一个 Ocr，用完在 Task 真正结束（而不是协程被取消）时释放，
+            // 避免把还在跑的识别器关掉。
+            .addOnCompleteListener { runCatching { recognizer.close() } }
     }
-
-    fun close() = recognizer.close()
 }

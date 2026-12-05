@@ -25,7 +25,7 @@ object VoiceExtractor {
         }
 
     // 键与值之间的连接词：是/为/等于/is/冒号都可省略；WiFi 常跟「名字/名称」
-    private val link = """(?:\s*(?:名字|名称)?\s*(?:是|为|等于|is|[:：=])?\s*)?"""
+    private val link = """(?:\s*(?:名字|名称)?\s*(?:是|为|等于|叫|叫做|名叫|is|[:：=])?\s*)?"""
 
     // 口语连接词：出现即视作一句结束，避免连说两句时把后一句吞进前一句的值
     private val connectiveAlternation = listOf("另外一个", "然后", "接着", "另外", "还有")
@@ -57,6 +57,17 @@ object VoiceExtractor {
             || value.startsWith("ghp_", ignoreCase = true)
             || value.startsWith("Bearer", ignoreCase = true)
 
+    // 键名前面那段口语：「我的淘宝」「我家里的路由器」——去掉虚词后当站点名用
+    private val fillerPrefix = Regex("""^(?:我的|我家的|我家|家里的|我们家|这是|这个是|这个|那个|一个|公司的|公司|在|给|帮我把|把)+""")
+    private val fillerSuffix = Regex("""[的了吗呀啊]+$""")
+
+    private fun siteHint(raw: String): String? {
+        var s = raw.trim().trim('，', ',', '。', '.', ' ', '、', '：', ':')
+        s = fillerPrefix.replace(s, "").trim()
+        s = fillerSuffix.replace(s, "").trim()
+        return s.takeIf { it.length in 2..12 && it.none { c -> c.isDigit() } }
+    }
+
     fun extract(spoken: String): List<Candidate> {
         val lines = mutableListOf<String>()
         // 先分句，再对每一句单独跑 pairRegex，惰性值不会越过分隔符吞进下一句
@@ -73,7 +84,11 @@ object VoiceExtractor {
                 if (value.length <= 1) continue
 
                 when (key) {
-                    in passwordAliases -> lines += "密码: $value"
+                    // 「我的淘宝密码是 xxx」：键名前面那段通常就是站点名，顺手当名字留下
+                    in passwordAliases -> {
+                        siteHint(segment.substring(0, m.range.first))?.let { lines += "站名: $it" }
+                        lines += "密码: $value"
+                    }
                     in accountAliases  -> lines += "账号: $value"
                     in ssidAliases     -> lines += "SSID: $value"
                     in pairingAliases  -> lines += "配对码: $value"

@@ -2,11 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 注意：这里故意没有 android.permission.INTERNET。
-         藏钥不联网，这是可验证的承诺。
-         下面两条 remove 是为了摘掉第三方库（ML Kit 等）自己合并进来的联网权限，
-         它们不是藏钥要的，留着等于对用户撒谎。 -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- INTERNET 只为一个功能：设置 → 关于 →「检查更新」。
+         用户主动点它才发一个 GET 到 GitHub 的 releases/latest，读版本号；
+         不发记录、不发账号、不发设备号，也不自动下载。
+         代码上只有 data/UpdateChecker.kt 里那一个 URL 会被访问。
+         ACCESS_NETWORK_STATE 仍然摘掉：藏钥不需要监听网络状态。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />

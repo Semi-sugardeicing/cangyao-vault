@@ -1,7 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 藏钥启动图标：A 方案（两纸交叠 + 紫钥匙斜压） -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M54,26c-7.7,0 -14,6.3 -14,14 0,5.2 2.8,9.7 7,12.2v27.8c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2v-27.8c4.2,-2.5 7,-7 7,-12.2 0,-7.7 -6.3,-14 -14,-14zM54,34a6,6 0 1,1 0,12 6,6 0 0,1 0,-12z" />
+    <group android:scaleX="0.94" android:scaleY="0.94" android:pivotX="54" android:pivotY="54">
+      <group android:rotation="8" android:pivotX="62" android:pivotY="46">
+    <path
+        android:pathData="M48 28 h22 l8 8 v30 a3 3 0 0 1-3 3 h-27 a3 3 0 0 1-3-3 v-35 a3 3 0 0 1 3-3 z"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#7E93A9"
+        android:strokeWidth="1.5"
+ />
+    <path
+        android:pathData="M70 28 v5 a3 3 0 0 0 3 3 h5"
+        android:fillColor="#E7EDF5"
+        android:strokeColor="#7E93A9"
+        android:strokeWidth="1.2"
+ />
+    <path
+        android:pathData="M53.25,40h11.5 a1.25,1.25 0 0 1 1.25,1.25 v0 a1.25,1.25 0 0 1 -1.25,1.25 h-11.5 a1.25,1.25 0 0 1 -1.25,-1.25 v-0 a1.25,1.25 0 0 1 1.25,-1.25 z"
+        android:fillColor="#10151C"
+        android:fillAlpha="0.50"
+ />
+    <path
+        android:pathData="M53,46h18 a1,1 0 0 1 1,1 v0 a1,1 0 0 1 -1,1 h-18 a1,1 0 0 1 -1,-1 v0 a1,1 0 0 1 1,-1 z"
+        android:fillColor="#10151C"
+        android:fillAlpha="0.15"
+ />
+    <path
+        android:pathData="M53,51h14 a1,1 0 0 1 1,1 v0 a1,1 0 0 1 -1,1 h-14 a1,1 0 0 1 -1,-1 v0 a1,1 0 0 1 1,-1 z"
+        android:fillColor="#10151C"
+        android:fillAlpha="0.15"
+ />
+      </group>
+      <group android:rotation="-8" android:pivotX="46" android:pivotY="56">
+    <path
+        android:pathData="M32,34h30 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-30 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z"
+        android:fillColor="#FFFDF8"
+        android:strokeColor="#9C8459"
+        android:strokeWidth="1.5"
+ />
+    <path
+        android:pathData="M28,56L30.5,56 M33,56L35.5,56 M38,56L40.5,56 M43,56L45.5,56 M48,56L50.5,56 M53,56L55.5,56 M58,56L60.5,56 M63,56L65.5,56"
+        android:strokeColor="#B7A587"
+        android:strokeWidth="1.2"
+ />
+    <path
+        android:pathData="M26,56 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 z"
+        android:fillColor="#F3EFFA"
+ />
+    <path
+        android:pathData="M64,56 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 z"
+        android:fillColor="#F3EFFA"
+ />
+    <path
+        android:pathData="M35.25,40h9.5 a1.25,1.25 0 0 1 1.25,1.25 v0 a1.25,1.25 0 0 1 -1.25,1.25 h-9.5 a1.25,1.25 0 0 1 -1.25,-1.25 v-0 a1.25,1.25 0 0 1 1.25,-1.25 z"
+        android:fillColor="#CC4520"
+        android:fillAlpha="0.45"
+ />
+    <path
+        android:pathData="M35.25,46h19.5 a1.25,1.25 0 0 1 1.25,1.25 v0 a1.25,1.25 0 0 1 -1.25,1.25 h-19.5 a1.25,1.25 0 0 1 -1.25,-1.25 v-0 a1.25,1.25 0 0 1 1.25,-1.25 z"
+        android:fillColor="#10151C"
+        android:fillAlpha="0.40"
+ />
+    <path
+        android:pathData="M35,51h14 a1,1 0 0 1 1,1 v0 a1,1 0 0 1 -1,1 h-14 a1,1 0 0 1 -1,-1 v0 a1,1 0 0 1 1,-1 z"
+        android:fillColor="#10151C"
+        android:fillAlpha="0.18"
+ />
+    <path
+        android:pathData="M35 67 l2.5 2.5 5-6"
+        android:strokeColor="#1C6E5E"
+        android:strokeWidth="1.8"
+        android:strokeAlpha="0.75"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+ />
+      </group>
+      <group android:translateX="58" android:translateY="72" android:rotation="-26" android:pivotX="0" android:pivotY="0">
+    <path
+        android:pathData="M-5.5 0 A5.5 5.5 0 0 1 5.5 0 A5.5 5.5 0 0 1-5.5 0Z M-3 0 A3 3 0 0 0 3 0 A3 3 0 0 0-3 0Z"
+        android:fillColor="#5145A6"
+        android:fillType="evenOdd"
+ />
+    <path
+        android:pathData="M6.8,-1.8h24.4 a1.8,1.8 0 0 1 1.8,1.8 v0 a1.8,1.8 0 0 1 -1.8,1.8 h-24.4 a1.8,1.8 0 0 1 -1.8,-1.8 v-0 a1.8,1.8 0 0 1 1.8,-1.8 z"
+        android:fillColor="#5145A6"
+ />
+    <path
+        android:pathData="M19.2,-7h0.8 a1.2,1.2 0 0 1 1.2,1.2 v3.1 a1.2,1.2 0 0 1 -1.2,1.2 h-0.8 a1.2,1.2 0 0 1 -1.2,-1.2 v-3.1 a1.2,1.2 0 0 1 1.2,-1.2 z"
+        android:fillColor="#5145A6"
+ />
+    <path
+        android:pathData="M26.2,-7h0.8 a1.2,1.2 0 0 1 1.2,1.2 v3.1 a1.2,1.2 0 0 1 -1.2,1.2 h-0.8 a1.2,1.2 0 0 1 -1.2,-1.2 v-3.1 a1.2,1.2 0 0 1 1.2,-1.2 z"
+        android:fillColor="#5145A6"
+ />
+      </group>
+    </group>
 </vector>

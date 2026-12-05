@@ -20,8 +20,9 @@ android {
         applicationId = "com.cangyao.vault"
         minSdk = 29
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // 只出真机 ABI：四个全塞进去包会从 30 MB 涨到 80 MB
         ndk {
             abiFilters += mutableListOf("arm64-v8a", "armeabi-v7a")
@@ -88,4 +89,13 @@ dependencies {
     implementation("androidx.sqlite:sqlite-ktx:2.4.0")
 
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+
+    // 真机上的自动化验收（不靠截图、不靠 uiautomator，直接断言界面文字与流程）
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
