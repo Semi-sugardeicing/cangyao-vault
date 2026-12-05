@@ -66,9 +66,11 @@ import com.cangyao.vault.ui.theme.*
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -90,11 +92,19 @@ class MainViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
     fun clearError() { errorText = null }
 
-    val items: StateFlow<List<VaultItem>> = repo.observeAll()
+    // 库打不开（Keystore 密钥失效、文件损坏）时不能整块崩：转成一句人话 + 空列表，
+    // 让用户还能进设置页去「清空一切」自救。stateIn 里的协程不走上面的 handler，
+    // 所以这里每个流都必须自己 catch。
+    private fun <T> Flow<T>.safeRead(fallback: T): Flow<T> = catch { e ->
+        errorText = "记录读不出来：${e.message ?: "未知错误"}。可以连点版本号 7 次进开发者模式清空重来"
+        emit(fallback)
+    }
+
+    val items: StateFlow<List<VaultItem>> = repo.observeAll().safeRead(emptyList())
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val count: StateFlow<Int> = repo.observeCount()
+    val count: StateFlow<Int> = repo.observeCount().safeRead(0)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
-    val trash: StateFlow<List<VaultItem>> = repo.observeTrash()
+    val trash: StateFlow<List<VaultItem>> = repo.observeTrash().safeRead(emptyList())
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     var query by mutableStateOf("")
@@ -134,10 +144,18 @@ class MainViewModel(app: android.app.Application) : AndroidViewModel(app) {
         viewModelScope.launch(exceptionHandler) {
             val app = getApplication<android.app.Application>()
             try {
-                val lines = withContext(Dispatchers.IO) { Ocr(app).readLines(uri) }
+                val lines = withContext(Dispatchers.IO) {
+                    // S-04: 引擎卡住时不能让「识别中」永远转下去。
+                    // 释放交给 Ocr 自己在 Task 结束时做，这里不强关（在途 close 会伤到正在跑的 Task）。
+                    kotlinx.coroutines.withTimeout(45_000) { Ocr(app).readLines(uri) }
+                }
                 rawLines = lines
                 candidates = withContext(Dispatchers.Default) { RuleExtractor.extract(lines) }
                 if (candidates.isEmpty()) recognizeError = "empty"
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                recognizeError = "等了 45 秒还没认完，换一张图或手动加一条"
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e   // 离开页面导致的取消不算失败，别写进错误态
             } catch (e: Exception) {
                 recognizeError = e.message ?: "识别失败"
             } finally {
@@ -283,7 +301,7 @@ fun App(
         if (screen in setOf(Screen.Recognizing, Screen.Review, Screen.Failed)) vm.clearRecognize()
         screen = when (screen) {
             Screen.Detail -> detailBack
-            Screen.Trash, Screen.Backup, Screen.Clear -> Screen.Settings
+            Screen.Trash, Screen.Backup, Screen.Clear, Screen.Update -> Screen.Settings
             Screen.Editor, Screen.Category, Screen.Search,
             Screen.Recognizing, Screen.Review, Screen.Failed -> Screen.Home
             else -> Screen.Home
@@ -434,11 +452,13 @@ fun App(
                         onTrash = { screen = Screen.Trash },
                         onBackup = { screen = Screen.Backup },
                         onClear = { screen = Screen.Clear },
+                        onUpdate = { screen = Screen.Update },
                         onDevReset = onDevReset,
                     )
                     Screen.Trash -> TrashScreen(vm, onBack = { screen = Screen.Settings })
                     Screen.Backup -> BackupScreen(vm, onBack = { screen = Screen.Settings })
                     Screen.Clear -> ClearScreen(vm, onBack = { screen = Screen.Settings }, onDone = { screen = Screen.Home })
+                    Screen.Update -> UpdateScreen(onBack = { screen = Screen.Settings })
                 }
             }
         }
@@ -458,14 +478,16 @@ fun App(
     // 识别完成后自动跳到结果页
     LaunchedEffect(vm.recognizing, vm.recognizeError, screen) {
         if (screen == Screen.Recognizing && !vm.recognizing) {
-            screen = if (vm.recognizeError == "empty") Screen.Failed else Screen.Review
+            // 超时/异常/一条都没认出，都要落到失败页；只有真的认出了东西才去确认页
+            screen = if (vm.recognizeError != null || vm.candidates.isEmpty()) Screen.Failed else Screen.Review
         }
     }
 }
 
 enum class Screen(val isTab: Boolean) {
     Home(true), All(true), Category(false), Search(false), Detail(false), Editor(false),
-    Recognizing(false), Review(false), Failed(false), Settings(true), Trash(false), Backup(false), Clear(false)
+    Recognizing(false), Review(false), Failed(false), Settings(true), Trash(false), Backup(false),
+    Clear(false), Update(false)
 }
 
 // ---------------- 组件 ----------------
