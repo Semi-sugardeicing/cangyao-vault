@@ -84,6 +84,24 @@ object RuleExtractor {
             )
         }
 
+        // 3b. 只认到密码、没配到账号：语音里很常见（「我的淘宝密码是 xxx」），
+        // 不能因为凑不齐「账号 + 密码」两条就当没认出来。名字取句子里给的线索。
+        if (out.none { it.kind == Kind.ACCOUNT } && pwd != null) {
+            val hint = pairs.entries.firstOrNull { (k, _) ->
+                k.length in 1..12 &&
+                    passwordKeys.none { k.contains(it, true) } &&
+                    accountKeys.none { k.contains(it, true) }
+            }?.value
+            out += Candidate(
+                kind = Kind.ACCOUNT,
+                name = hint?.takeIf { it.isNotBlank() } ?: "未命名",
+                secret = pwd,
+                fields = emptyMap(),
+                confidence = 0.6f,
+                reason = "只认到一条密码，名字可以自己改。",
+            )
+        }
+
         // 4. 配对码
         pairingCode.find(lines.joinToString("\n"))?.let { m ->
             out += Candidate(
