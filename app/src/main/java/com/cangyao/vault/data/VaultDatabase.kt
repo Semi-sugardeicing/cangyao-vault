@@ -119,7 +119,7 @@ abstract class VaultDatabase : RoomDatabase() {
         }
 
         private fun open(context: android.content.Context): VaultDatabase {
-            // P0 冷启动黑屏：Keystore 密钥失效（KeyStoreException INVALIDATED）或 Room 构建失败时，
+            // 冷启动黑屏的兜底：Keystore 密钥失效（KeyStoreException INVALIDATED）或 Room 构建失败时，
             // 原样冒泡到底层会黑屏且无任何提示。这里统一转成带明确中文原因的 IllegalStateException，
             // 调用方（ViewModel 的 CoroutineExceptionHandler / Activity）可据此展示可读提示。
             return runCatching {

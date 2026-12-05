@@ -165,7 +165,7 @@ private fun WipeAndRestartButton() {
     }
 }
 
-// ---------------- 密码强度 / 校验（照 lock-set-password.html 的 JS） ----------------
+// ---------------- 密码强度 / 校验 ----------------
 
 // 弱密码判定统一委托给 LockStore，保证按钮 enabled 状态与 setPin/resetPin 的最终校验完全一致
 private fun isWeakPin(v: String): Boolean = LockStore.isWeakPin(v)
@@ -311,7 +311,7 @@ fun SetupPromptSheet(onSetup: () -> Unit, onLater: () -> Unit) {
                 .border(1.dp, GlassBorder, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                 .padding(horizontal = 20.dp, vertical = 24.dp),
         ) {
-            // 锁形图标（工程里没有 ic_lock，用 ic_key 代替，配色照设计稿的 key 色块）
+            // 锁形图标：工程里没有 ic_lock，用 ic_key 代替，配色取分类色里的密钥色。
             Box(
                 Modifier
                     .size(56.dp)
@@ -516,7 +516,7 @@ fun Bind2faScreen(onDone: () -> Unit, onSkip: () -> Unit) {
                 Text("忘了密码也能进", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "演示提示：真机版请用微软 Authenticator 扫真二维码。当前这张只是视觉示意、扫不出东西；请改用下面这串种子在验证器里手动添加，别以为扫了就绑好了。",
+                    "这张二维码只是示意、扫不出东西。请用下面这串种子在验证器里手动添加，别以为扫过就绑好了。",
                     color = Warn,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
@@ -527,7 +527,7 @@ fun Bind2faScreen(onDone: () -> Unit, onSkip: () -> Unit) {
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val steps = listOf(
-                    "真机版：打开微软 Authenticator，选「扫一扫」扫真二维码。本演示版二维码是示意图，请用下面的种子手动添加。",
+                    "打开微软 Authenticator，选「扫一扫」。这张二维码是示意图，请用下面的种子手动添加。",
                     "添加一条「藏钥」后，打开它看 6 位动态码。",
                     "把下面这串种子抄一份，换手机验证器时能用。",
                 )

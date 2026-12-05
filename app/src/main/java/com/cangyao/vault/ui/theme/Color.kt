@@ -2,7 +2,7 @@ package com.cangyao.vault.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// 来自 vault-app/tokens.css
+// 设计令牌：颜色
 val Bg = Color(0xFFEAF0F6)
 val Surface = Color(0xFFF7F9FC)
 val SurfaceStrong = Color(0xFFFFFFFF)

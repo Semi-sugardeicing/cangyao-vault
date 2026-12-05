@@ -70,17 +70,16 @@ fun SettingsScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         TopBar("设置")
         Group("识别") {
-            SettingRow("认字和判断", "认字用系统自带的，判断用内置小模型；这条链路不联网", pill = "内置")
-            SettingRow("只用规则、不跑模型", "老手机卡就打开；判断会退一步", switch = true, checked = false)
+            SettingRow("认字和判断", "认字用系统自带的；判断先用规则，认不准会问你", pill = "规则")
             SettingRow("密钥默认脱敏", "要看明文要点一下，10 秒自己盖回去", switch = true, checked = true)
         }
         Group("识别要花多少内存和时间") {
             Text("给模型留多少内存", fontWeight = FontWeight.SemiBold)
-            Text("4 GB 内存的机器建议留在「平衡」。", color = Muted, fontSize = 12.sp)
+            Text("这一版还没把小模型打进去，判断走规则，所以下面的档位暂时不起作用；装好模型后在这里调。", color = Muted, fontSize = 12.sp)
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((t, sub, on) in listOf(
                     Triple("省内存", "约 300 MB", false),
-                    Triple("平衡", "约 480 MB", true),
+                    Triple("平衡", "约 480 MB", false),
                     Triple("快一点", "约 700 MB", false),
                 )) {
                     Column(

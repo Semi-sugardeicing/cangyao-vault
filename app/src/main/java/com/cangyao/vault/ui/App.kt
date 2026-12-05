@@ -81,7 +81,7 @@ import java.io.File
 class MainViewModel(app: android.app.Application) : AndroidViewModel(app) {
     private val repo = VaultRepository(app)
 
-    // B-01: 统一协程异常兜底。所有 viewModelScope.launch 都带上它，
+    // 统一协程异常兜底：所有 viewModelScope.launch 都带上它，
     // 让 Keystore / DB / 解密异常转成 UI 错误态，而不是冒泡到主线程闪退。
     var errorText by mutableStateOf<String?>(null)
         private set
@@ -145,7 +145,7 @@ class MainViewModel(app: android.app.Application) : AndroidViewModel(app) {
             val app = getApplication<android.app.Application>()
             try {
                 val lines = withContext(Dispatchers.IO) {
-                    // S-04: 引擎卡住时不能让「识别中」永远转下去。
+                    // 引擎卡住时不能让「识别中」永远转下去。
                     // 释放交给 Ocr 自己在 Task 结束时做，这里不强关（在途 close 会伤到正在跑的 Task）。
                     kotlinx.coroutines.withTimeout(45_000) { Ocr(app).readLines(uri) }
                 }
@@ -340,7 +340,7 @@ fun App(
     }
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Bg, Color(0xFFF3F7FB), Bg)))) {
-        // B-01: 把兜底错误显示出来，点一下即可关闭，不阻断主流程。
+        // 把兜底错误显示出来，点一下即可关闭，不阻断主流程。
         vm.errorText?.let { err ->
             androidx.compose.material3.Snackbar(
                 modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp, vertical = 8.dp),

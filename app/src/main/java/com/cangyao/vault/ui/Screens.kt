@@ -112,7 +112,7 @@ fun DetailScreen(vm: MainViewModel, id: String, onBack: () -> Unit, onEdit: (Vau
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(id) {
-        // S-02: load 返回 null 或抛异常都走「记录不存在」出口，不再永久转圈。
+        // load 返回 null 或抛异常都走「记录不存在」出口，不再永久转圈。
         val it = runCatching { vm.load(id) }.getOrNull()
         if (it == null) {
             loadFailed = true
@@ -133,7 +133,7 @@ fun DetailScreen(vm: MainViewModel, id: String, onBack: () -> Unit, onEdit: (Vau
 
     val cur = item
     if (loadFailed || cur == null) {
-        // S-02: 有出口的错误页，不再无期限转圈。
+        // 有出口的错误页，不再无期限转圈。
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("这条记录不存在，可能已被删除", color = Muted, fontSize = 16.sp)

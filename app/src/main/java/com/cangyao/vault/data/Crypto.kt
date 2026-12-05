@@ -86,7 +86,7 @@ object Crypto {
     }
 
     fun decryptField(blob: ByteArray): String {
-        // B-03: 坏密文绝不抛异常到调用方（否则经 reveal → 协程冒泡直接闪退）。
+        // 坏密文绝不抛异常到调用方：经 reveal → 协程冒泡会直接闪退。
         // 签名保持非 null String，因为 VaultRepository.reveal 依赖该类型。
         if (blob.size <= 12) return ""
         return runCatching {
@@ -105,7 +105,7 @@ object Crypto {
     }
 
     fun decryptBackup(blob: ByteArray): ByteArray {
-        // B-03: 同上，签名保持非 null ByteArray（SettingsScreen.restore 依赖该类型）。
+        // 同上：签名保持非 null ByteArray（SettingsScreen.restore 依赖该类型）。
         if (blob.size <= 12) return ByteArray(0)
         return runCatching {
             val key = ensure(ALIAS_BACKUP)

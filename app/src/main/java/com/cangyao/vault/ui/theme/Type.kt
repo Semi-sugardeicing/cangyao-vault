@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// 字号阶梯 12 / 14 / 16 / 20 / 32，来自 tokens.css
+// 字号阶梯 12 / 14 / 16 / 20 / 32
 val AppTypography = Typography(
     displayLarge = TextStyle(fontFamily = FontFamily.Default, fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp),
     headlineSmall = TextStyle(fontFamily = FontFamily.Default, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp),
