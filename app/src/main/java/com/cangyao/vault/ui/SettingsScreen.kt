@@ -42,6 +42,7 @@ fun SettingsScreen(
     onRecovery: () -> Unit,
     onTrash: () -> Unit,
     onBackup: () -> Unit,
+    onSync: () -> Unit,
     onClear: () -> Unit,
     onUpdate: () -> Unit,
     onDevReset: () -> Unit,
@@ -70,29 +71,7 @@ fun SettingsScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         TopBar("设置")
         Group("识别") {
-            SettingRow("认字和判断", "认字用系统自带的；判断先用规则，认不准会问你", pill = "规则")
-            SettingRow("密钥默认脱敏", "要看明文要点一下，10 秒自己盖回去", switch = true, checked = true)
-        }
-        Group("识别要花多少内存和时间") {
-            Text("给模型留多少内存", fontWeight = FontWeight.SemiBold)
-            Text("这一版还没把小模型打进去，判断走规则，所以下面的档位暂时不起作用；装好模型后在这里调。", color = Muted, fontSize = 12.sp)
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((t, sub, on) in listOf(
-                    Triple("省内存", "约 300 MB", false),
-                    Triple("平衡", "约 480 MB", false),
-                    Triple("快一点", "约 700 MB", false),
-                )) {
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                            .background(if (on) AccentSoft else Color.Transparent)
-                            .padding(vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(t, fontSize = 14.sp)
-                        Text(sub, color = Muted, fontSize = 12.sp)
-                    }
-                }
-            }
+            SettingRow("认字和判断", "认字用随包装好的离线文字识别；先按规则判断，认不准会问你", pill = "规则")
         }
         Group("安全") {
             SettingRow("改打开密码", "6 位数字，只锁界面；忘了用验证器或恢复码进", onClick = onChangePin)
@@ -102,13 +81,14 @@ fun SettingsScreen(
         Group("数据") {
             SettingRow("回收站", "删掉的先放这儿 30 天，图和字都还在", pill = "${trash.size} 条", onClick = onTrash)
             SettingRow("备份与恢复", "导出、导入；文件由你自己保管", onClick = onBackup)
+            SettingRow("换新手机", "两台手机连同一个 WiFi，直接把数据搬过去", onClick = onSync)
             SettingRow("云同步", "没有这个功能，也不打算加", pill = "不需要")
             SettingRow("清空全部记录", "$count 条都会删掉，清完不能恢复", onClick = onClear, danger = true)
         }
         Group("关于") {
             SettingRow(
                 "检查更新",
-                "只在你点它时联网问一次 GitHub，不下载、不上传记录",
+                "进到检查更新那一页时才问一次 GitHub，不下载、不上传记录",
                 pill = "v$appVersion",
                 onClick = onUpdate,
             )
@@ -237,7 +217,7 @@ fun BackupScreen(vm: MainViewModel, onBack: () -> Unit) {
         TopBar("备份与恢复", onBack = onBack)
         Group {
             Text(
-                "备份文件用这台手机的密钥加密：别人拿到打不开，换手机也用不了。它的作用只有一个——这台手机上的记录被误删、被清空时，还能翻回来。",
+                "备份文件用这台手机的密钥加密：别人拿到打不开，换手机也用不了。它的作用只有一个——记录被误删时，还能翻回来。注意「清空全部数据」会连备份一起删掉。",
                 fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 10.dp),
             )
         }
@@ -474,7 +454,7 @@ fun ClearScreen(vm: MainViewModel, onBack: () -> Unit, onDone: () -> Unit) {
             Column(Modifier.padding(vertical = 16.dp)) {
                 Text("清空全部记录？", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("这 $count 条会一起删掉，原图和回收站里的也一起清。清完以后不能恢复。", color = Muted)
+                Text("这 $count 条会一起删掉；回收站、原图、导出的备份和这把锁的密钥也会一起清。清完以后不能恢复。", color = Muted)
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(
                     value = typed, onValueChange = { typed = it },

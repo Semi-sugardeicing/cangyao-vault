@@ -56,7 +56,7 @@ fun AllScreen(vm: MainViewModel, onOpen: (String) -> Unit, onlyKey: Boolean = fa
         ) {
             items(list, key = { it.id }) { it -> ItemRow(it) { onOpen(it.id) } }
             if (list.isEmpty()) {
-                item { Text("还没有记录。点右上角「+ 手动加」或底栏「截图识别」开始。", color = Muted, modifier = Modifier.padding(24.dp)) }
+                item { Text("还没有记录。点右上角「+ 新增」，或底栏「截图识别」开始。", color = Muted, modifier = Modifier.padding(24.dp)) }
             }
         }
     }
@@ -186,7 +186,14 @@ fun DetailScreen(vm: MainViewModel, id: String, onBack: () -> Unit, onEdit: (Vau
                                             return@launch
                                         }
                                         val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                        cm.setPrimaryClip(android.content.ClipData.newPlainText("藏钥", p))
+                                        val clip = android.content.ClipData.newPlainText("藏钥", p)
+                                        // 系统在 Android 13+ 会按这个标记隐藏剪贴板预览（不然明文直接飘在屏幕顶上）
+                                        clip.description.extras = android.os.PersistableBundle().apply {
+                                            putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+                                        }
+                                        cm.setPrimaryClip(clip)
+                                        // 30 秒后自己清掉；期间要是用户复制了别的，就不动它
+                                        vm.clearClipboardLater(clip)
                                         toast = "已复制"
                                     }
                                 },
@@ -231,7 +238,24 @@ fun DetailScreen(vm: MainViewModel, id: String, onBack: () -> Unit, onEdit: (Vau
                 }
             }
             item {
-                TextButton(onClick = { vm.delete(cur.id); toast = "已移到回收站，30 天内都能找回"; onBack() }) {
+                var askDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                if (askDelete) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { askDelete = false },
+                        title = { Text("把这条移到回收站？") },
+                        text = { Text("30 天内都能找回（最多留 60 条），回收站里也可以直接彻底删掉。") },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                askDelete = false
+                                vm.delete(cur.id); toast = "已移到回收站，30 天内、最多留 60 条"; onBack()
+                            }) { Text("移进去", color = Danger) }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { askDelete = false }) { Text("先不删") }
+                        },
+                    )
+                }
+                TextButton(onClick = { askDelete = true }) {
                     Icon(painterResource(R.drawable.ic_trash), null, tint = Danger)
                     Spacer(Modifier.width(8.dp))
                     Text("删除这条记录", color = Danger)

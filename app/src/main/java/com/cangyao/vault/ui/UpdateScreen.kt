@@ -90,7 +90,7 @@ fun UpdateScreen(onBack: () -> Unit) {
                 }
                 Group("说明") {
                     Text(
-                        "这个功能只在你点它的时候联网，问完就结束。检查不到新版本不影响任何已有功能。",
+                        "只有进到这一页才会联网，问完就结束。检查不到新版本不影响任何已有功能。",
                         fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 10.dp),
                     )
                 }
@@ -154,7 +154,7 @@ fun UpdateScreen(onBack: () -> Unit) {
                 }
                 Group("关于联网") {
                     Text(
-                        "藏钥平时不联网。这一页是唯一会发请求的地方，而且只在你点「检查更新」时发生；" +
+                        "藏钥平时不联网。这一页是唯一会发请求的地方，进到这一页才问一次；" +
                             "请求里没有你的记录、没有账号、没有设备号。",
                         fontSize = 12.sp, color = Muted, modifier = Modifier.padding(vertical = 10.dp),
                     )

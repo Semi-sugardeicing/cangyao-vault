@@ -179,7 +179,7 @@ fun EditorScreen(
                 },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = Primary),
-                enabled = secret.isNotBlank(),
+                enabled = secret.isNotBlank() && name.isNotBlank(),
             ) { Text("保存") }
         }
     }
@@ -202,7 +202,13 @@ fun RecognizingScreen(vm: MainViewModel, onCancel: () -> Unit) {
 // ---------------- 识别失败 ----------------
 
 @Composable
-fun FailedScreen(vm: MainViewModel, onRetry: () -> Unit, onManual: () -> Unit, fromVoice: Boolean = false) {
+fun FailedScreen(
+    vm: MainViewModel,
+    onRetry: () -> Unit,
+    onManual: () -> Unit,
+    fromVoice: Boolean = false,
+    onPickLines: () -> Unit = {},
+) {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         TopBar("识别结果")
         GlassCard {
@@ -231,6 +237,13 @@ fun FailedScreen(vm: MainViewModel, onRetry: () -> Unit, onManual: () -> Unit, f
             }
         }
         Spacer(Modifier.weight(1f))
+        if (!fromVoice && vm.rawLines.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onPickLines, modifier = Modifier.fillMaxWidth()) {
+                Text("从上面这些字里自己挑")
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = onManual, modifier = Modifier.weight(1f)) { Text("手动填") }
             Button(onClick = onRetry, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Primary)) {
@@ -270,6 +283,19 @@ fun ReviewScreen(vm: MainViewModel, onDone: () -> Unit) {
                         }
                         KeyValueRow("名字", c.name)
                         KeyValueRow("密钥", com.cangyao.vault.data.Crypto.mask(c.secret), mono = true)
+                        val alts = confusableVariants(c.secret)
+                        if (alts.size > 1) {
+                            Text("拿不准，挑一个：", color = Muted, fontSize = 12.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                alts.forEach { v ->
+                                    FilterChip(
+                                        selected = c.secret == v,
+                                        onClick = { vm.setSecret(i, v) },
+                                        label = { Text(v, fontSize = 12.sp) },
+                                    )
+                                }
+                            }
+                        }
                         c.fields.forEach { (k, v) -> KeyValueRow(k, v) }
                         Text(c.reason, color = Muted, fontSize = 12.sp)
                     }

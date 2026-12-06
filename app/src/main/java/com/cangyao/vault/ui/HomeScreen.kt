@@ -211,6 +211,8 @@ fun EmptyHome(onPick: () -> Unit, onVoice: () -> Unit, onManual: () -> Unit) {
             }
         }
         Spacer(Modifier.height(12.dp))
+        OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth()) { Text("+ 手动加一条") }
+        Spacer(Modifier.height(12.dp))
         GlassCard {
             Row(Modifier.fillMaxWidth().clickable(onClick = onVoice).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Accent), contentAlignment = Alignment.Center) {
@@ -227,12 +229,11 @@ fun EmptyHome(onPick: () -> Unit, onVoice: () -> Unit, onManual: () -> Unit) {
         GlassCard {
             Text("怎么存", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
             Step("发图 / 说出来", "截图、拍照，或者直接说，认完给你看。")
-            Step("它认出来", "在手机上认，不上传，断网也能用。")
+            Step("它认出来", "截图在手机上认，不上传；语音用系统能力。")
             Step("你确认，存下", "认错的改一改，不要的去掉。")
             Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth()) { Text("+ 也可以手动加一条") }
+        Spacer(Modifier.height(8.dp))
     }
 }
 

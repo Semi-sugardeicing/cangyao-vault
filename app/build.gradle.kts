@@ -20,8 +20,8 @@ android {
         applicationId = "com.cangyao.vault"
         minSdk = 29
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.4.0"
         // 只出真机 ABI：四个全塞进去包会从 30 MB 涨到 80 MB
         ndk {
             abiFilters += mutableListOf("arm64-v8a", "armeabi-v7a")
@@ -90,6 +90,4 @@ dependencies {
     implementation("androidx.sqlite:sqlite-ktx:2.4.0")
 
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
-
-    // 真机上的自动化验收（不靠截图、不靠 uiautomator，直接断言界面文字与流程）
 }

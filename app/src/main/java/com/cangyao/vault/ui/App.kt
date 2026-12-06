@@ -60,6 +60,7 @@ import com.cangyao.vault.data.VaultItem
 import com.cangyao.vault.data.VaultRepository
 import com.cangyao.vault.recognize.Candidate
 import com.cangyao.vault.recognize.Ocr
+import com.cangyao.vault.recognize.LayoutRuleExtractor
 import com.cangyao.vault.recognize.RuleExtractor
 import com.cangyao.vault.recognize.VoiceExtractor
 import com.cangyao.vault.ui.theme.*
@@ -96,7 +97,7 @@ class MainViewModel(app: android.app.Application) : AndroidViewModel(app) {
     // 让用户还能进设置页去「清空一切」自救。stateIn 里的协程不走上面的 handler，
     // 所以这里每个流都必须自己 catch。
     private fun <T> Flow<T>.safeRead(fallback: T): Flow<T> = catch { e ->
-        errorText = "记录读不出来：${e.message ?: "未知错误"}。可以连点版本号 7 次进开发者模式清空重来"
+        errorText = "记录读不出来：${e.message ?: "未知错误"}。先强制停止再打开；仍然不行就在设置页底部清空重来"
         emit(fallback)
     }
 
@@ -115,7 +116,7 @@ class MainViewModel(app: android.app.Application) : AndroidViewModel(app) {
     var picked: Set<Int> by mutableStateOf(emptySet())
         private set
     var rawLines: List<String> by mutableStateOf(emptyList())
-        private set
+        internal set
     var recognizing by mutableStateOf(false)
         private set
     var recognizeError: String? by mutableStateOf(null)
@@ -147,10 +148,10 @@ class MainViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 val lines = withContext(Dispatchers.IO) {
                     // 引擎卡住时不能让「识别中」永远转下去。
                     // 释放交给 Ocr 自己在 Task 结束时做，这里不强关（在途 close 会伤到正在跑的 Task）。
-                    kotlinx.coroutines.withTimeout(45_000) { Ocr(app).readLines(uri) }
+                    kotlinx.coroutines.withTimeout(45_000) { Ocr(app).readBoxes(uri) }
                 }
-                rawLines = lines
-                candidates = withContext(Dispatchers.Default) { RuleExtractor.extract(lines) }
+                rawLines = lines.map { it.text }
+                candidates = withContext(Dispatchers.Default) { LayoutRuleExtractor.extract(lines) }
                 if (candidates.isEmpty()) recognizeError = "empty"
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
                 recognizeError = "等了 45 秒还没认完，换一张图或手动加一条"
@@ -203,8 +204,37 @@ class MainViewModel(app: android.app.Application) : AndroidViewModel(app) {
         picked = emptySet()
     }
 
+    /** 确认页上「拿不准」的候选被选中时，就地替换那条的密钥。 */
+    /** 复制完 30 秒把剪贴板清掉；中途用户复制了别的东西就不动它。 */
+    fun clearClipboardLater(clip: android.content.ClipData) {
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(30_000)
+            val cm = getApplication<android.app.Application>()
+                .getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val now = cm.primaryClip
+            val same = now != null && now.itemCount > 0 && now.getItemAt(0).text?.toString() == clip.getItemAt(0).text?.toString()
+            if (!same) return@launch
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                cm.clearPrimaryClip()
+            } else {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("", ""))
+            }
+        }
+    }
+
+    fun setSecret(i: Int, value: String) {
+        candidates = candidates.mapIndexed { idx, c -> if (idx == i) c.copy(secret = value) else c }
+    }
+
     fun togglePick(i: Int) {
         picked = if (picked.contains(i)) picked - i else picked + i
+    }
+
+    /** 用户在「从文字里挑」里自己标的行，直接当候选，默认全选。 */
+    fun adoptCandidates(list: List<Candidate>) {
+        candidates = list
+        picked = list.indices.toSet()
+        recognizeError = null
     }
 
     fun pickAll(on: Boolean) {
@@ -434,9 +464,17 @@ fun App(
                             vm.clearRecognize()
                             editorId = null; editorKind = Kind.KEY; screen = Screen.Editor
                         },
+                        onPickLines = { screen = Screen.PickLines },
                     )
+                    Screen.PickLines -> PickLinesScreen(
+                        vm,
+                        onBack = { screen = Screen.Failed },
+                        onContinue = { screen = Screen.Review },
+                    )
+                    Screen.Sync -> SyncScreen(vm, onBack = { screen = Screen.Settings })
                     Screen.Settings -> SettingsScreen(
                         vm,
+                        onSync = { screen = Screen.Sync },
                         onChangePin = {
                             if (LockStore.isEnabled()) { afterUnlock = LockStep.SetPin; lockStep = LockStep.Locked }
                             else lockStep = LockStep.SetPin
@@ -486,8 +524,8 @@ fun App(
 
 enum class Screen(val isTab: Boolean) {
     Home(true), All(true), Category(false), Search(false), Detail(false), Editor(false),
-    Recognizing(false), Review(false), Failed(false), Settings(true), Trash(false), Backup(false),
-    Clear(false), Update(false)
+    Recognizing(false), Review(false), Failed(false), PickLines(false), Settings(true), Trash(false), Backup(false),
+    Clear(false), Update(false), Sync(false)
 }
 
 // ---------------- 组件 ----------------

@@ -427,70 +427,8 @@ fun SetPinScreen(onDone: () -> Unit, onBack: () -> Unit) {
 }
 
 // ============================================================================
-// 3. 绑验证器（示意二维码，不用外部库）
+// 3. 绑验证器（手动输入种子，不做假二维码）
 // ============================================================================
-
-// 用种子派生一个 21x21 的示意点阵（含三个定位角），仅作视觉示意，不是可扫描的真码
-private fun qrMatrix(seed: String): List<List<Boolean>> {
-    val n = 21
-    val m = Array(n) { BooleanArray(n) }
-    var h = 2166136261
-    for (c in seed) h = h * 31 + c.code
-    for (y in 0 until n) {
-        for (x in 0 until n) {
-            var v = h + x * 73856093 + y * 19349663
-            v = v xor (v shr 13)
-            v *= 1274126177
-            m[y][x] = ((v xor (v shr 16)) and 1L) == 0L
-        }
-    }
-    fun finder(ox: Int, oy: Int) {
-        for (dy in -1..7) {
-            for (dx in -1..7) {
-                val x = ox + dx
-                val y = oy + dy
-                if (x in 0 until n && y in 0 until n) {
-                    val ring = dx in 0..6 && dy in 0..6 && (dx == 0 || dx == 6 || dy == 0 || dy == 6)
-                    val core = dx in 2..4 && dy in 2..4
-                    m[y][x] = ring || core
-                }
-            }
-        }
-    }
-    finder(0, 0)
-    finder(14, 0)
-    finder(0, 14)
-    return m.map { it.toList() }
-}
-
-@Composable
-private fun QrSketch(seed: String) {
-    val cells = remember(seed) { qrMatrix(seed) }
-    Box(
-        Modifier
-            .size(180.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(SurfaceStrong)
-            .border(1.dp, Line, RoundedCornerShape(14.dp))
-            .padding(10.dp),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val cell = size.width / cells.size
-            drawRect(color = SurfaceStrong, topLeft = Offset.Zero, size = Size(size.width, size.height))
-            cells.forEachIndexed { y, row ->
-                row.forEachIndexed { x, on ->
-                    if (on) {
-                        drawRect(
-                            color = TextMain,
-                            topLeft = Offset(x * cell, y * cell),
-                            size = Size(cell, cell),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun Bind2faScreen(onDone: () -> Unit, onSkip: () -> Unit) {
@@ -516,18 +454,16 @@ fun Bind2faScreen(onDone: () -> Unit, onSkip: () -> Unit) {
                 Text("忘了密码也能进", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "这张二维码只是示意、扫不出东西。请用下面这串种子在验证器里手动添加，别以为扫过就绑好了。",
-                    color = Warn,
+                    "打开验证器 App，选「手动输入密钥」，把下面这串种子填进去。",
+                    color = Muted,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
                 )
             }
 
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QrSketch(seed) }
-
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val steps = listOf(
-                    "打开微软 Authenticator，选「扫一扫」。这张二维码是示意图，请用下面的种子手动添加。",
+                    "打开微软 Authenticator（或任意验证器），选「手动输入密钥」。",
                     "添加一条「藏钥」后，打开它看 6 位动态码。",
                     "把下面这串种子抄一份，换手机验证器时能用。",
                 )
@@ -596,7 +532,7 @@ fun Bind2faScreen(onDone: () -> Unit, onSkip: () -> Unit) {
                 fg = Warn,
             )
 
-            // 绑定必须回传一条真实动态码才算数：二维码是示意图，光点「已绑好」等于没绑。
+            // 绑定必须回传一条真实动态码才算数，光点「已绑好」等于没绑。
             Text("输入验证器上现在的 6 位码，确认已经绑好：", color = Muted, fontSize = 13.sp)
             OutlinedTextField(
                 value = codeInput,
