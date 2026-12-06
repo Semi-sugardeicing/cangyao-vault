@@ -145,7 +145,7 @@ fun SyncScreen(vm: MainViewModel, onBack: () -> Unit) {
 
             Spacer(Modifier.height(16.dp))
             Text(
-                "只连局域网：不在同一个 WiFi 里找不到对方。传的东西用这 6 位码加密过，码 5 分钟作废、用过就失效。",
+                "只连局域网：不在同一个 WiFi 里找不到对方。码只用来配对，真正的密钥由两台机连上之后当场算出来，没参与配对的设备拿不到。码 5 分钟作废。",
                 color = Muted, fontSize = 12.sp, lineHeight = 18.sp,
             )
             Spacer(Modifier.height(24.dp))

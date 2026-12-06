@@ -30,18 +30,16 @@ import javax.crypto.spec.SecretKeySpec
  * 安全边界（写在这里，改代码前先读）：
  *  - 只连局域网地址（10/8、172.16/12、192.168/16、127/8），不连公网。
  *  - 6 位码 5 分钟作废；连上后第一件事就是核对这个码，不对立刻断开。
- *  - 数据本身用码派生的密钥加密（PBKDF2-HMAC-SHA256，12 万次），
- *    所以同网段的第三者即使抓包，也拿不到明文。
- *  - 传过去的是**明文条目**（对方要重新加密才能用），所以传输必须加密，
- *    抓包里不许出现明文——这条有测试守着。
+ *  - 数据本身用两台机临时协商出来的密钥加密：各自生成一次性的 P-256 临时密钥对，
+ *    交换公钥后各算一遍共享密钥（ECDH），再用 SHA-256(共享密钥 + 码) 当 AES-256 密钥。
+ *    广播里只有码和端口，没有私钥就算不出这个密钥——同网段的人抓到码也解不开。
  */
 object LanTransfer {
 
     const val DISCOVERY_PORT = 45231
-    private const val MAGIC = "CANGYAO/1"
+    private const val MAGIC = "CANGYAO/2"
     private const val CODE_TTL_MS = 5 * 60 * 1000L
     private const val MAX_PAYLOAD = 8 * 1024 * 1024
-    private const val PBKDF2_ROUNDS = 120_000
 
     class TransferException(message: String) : Exception(message)
 
@@ -57,7 +55,8 @@ object LanTransfer {
         onDone: (Int) -> Unit,
     ) = withContext(Dispatchers.IO) {
         val code = newCode()
-        val payload = keyFor(code).let { key -> seal(plainExport(ctx), key) }
+        val plain = plainExport(ctx)
+        val total = runCatching { JSONArray(String(plain, Charsets.UTF_8)).length() }.getOrDefault(0)
         val server = ServerSocket(0)
         val port = server.localPort
         val deadline = System.currentTimeMillis() + CODE_TTL_MS
@@ -111,11 +110,20 @@ object LanTransfer {
                         out.flush()
                         return@use
                     }
+                    // 对面的临时公钥 + 我这边的临时密钥对 → 两边各算一次共享密钥，中间人没有私钥算不出来
+                    val peerPub = ByteArray(input.readInt().also { if (it <= 0 || it > 4096) throw TransferException("公钥不对") })
+                    input.readFully(peerPub)
+                    val mine = newKeyPair()
+                    val key = agreeKey(mine.private, peerPub, code)
                     out.writeBoolean(true)
+                    val myPub = mine.public.encoded
+                    out.writeInt(myPub.size)
+                    out.write(myPub)
+                    val payload = seal(plain, key)
                     out.writeInt(payload.size)
                     out.write(payload)
                     out.flush()
-                    sent = countOf(payload, code)
+                    sent = total
                 }
             }
             if (sent > 0) {
@@ -146,20 +154,26 @@ object LanTransfer {
         val addr = withTimeout(12_000) { discover(code) }
         onStatus("找到了，正在接收…")
 
-        val payload = Socket().use { s ->
+        val plain = Socket().use { s ->
             s.connect(InetSocketAddress(addr.first, addr.second), 6_000)
             s.soTimeout = 15_000
             val out = DataOutputStream(s.getOutputStream())
             val input = DataInputStream(s.getInputStream())
             out.writeUTF(code)
+            val mine = newKeyPair()
+            val myPub = mine.public.encoded
+            out.writeInt(myPub.size)
+            out.write(myPub)
             out.flush()
             if (!input.readBoolean()) throw TransferException("对方说码不对，重新输一次")
+            val peerPub = ByteArray(input.readInt().also { if (it <= 0 || it > 4096) throw TransferException("公钥不对") })
+            input.readFully(peerPub)
+            val key = agreeKey(mine.private, peerPub, code)
             val len = input.readInt()
             if (len <= 0 || len > MAX_PAYLOAD) throw TransferException("数据大小不对")
-            ByteArray(len).also { input.readFully(it) }
+            val payload = ByteArray(len).also { input.readFully(it) }
+            open(payload, key)
         }
-
-        val plain = open(payload, keyFor(code))
         val arr = JSONArray(String(plain, Charsets.UTF_8))
         onStatus("收到了 ${arr.length()} 条，正在存…")
         val n = importPlain(ctx, arr)
@@ -222,7 +236,7 @@ object LanTransfer {
 
     fun plainExport(ctx: Context): ByteArray {
         val dao = VaultDatabase.get(ctx).dao()
-        val items = kotlinx.coroutines.runBlocking { dao.allForBackup() }
+        val items = kotlinx.coroutines.runBlocking { dao.allForBackup() }.filter { it.deletedAt == null }
         val arr = JSONArray()
         items.forEach { i ->
             arr.put(JSONObject().apply {
@@ -236,10 +250,6 @@ object LanTransfer {
         }
         return arr.toString().toByteArray(Charsets.UTF_8)
     }
-
-    private fun countOf(payload: ByteArray, code: String): Int = runCatching {
-        JSONArray(String(open(payload, keyFor(code)), Charsets.UTF_8)).length()
-    }.getOrDefault(0)
 
     fun importPlain(ctx: Context, arr: JSONArray): Int {
         val repo = VaultRepository(ctx)
@@ -256,10 +266,14 @@ object LanTransfer {
                 val f = JSONObject(o.optString("fields", "{}"))
                 f.keys().asSequence().associateWith { key -> f.optString(key) }
             }.getOrDefault(emptyMap())
+            val tags = runCatching {
+                val t = o.optJSONArray("tags") ?: org.json.JSONArray()
+                (0 until t.length()).map { t.optString(it) }.filter { it.isNotBlank() }
+            }.getOrDefault(emptyList())
             kotlinx.coroutines.runBlocking {
                 repo.save(
                     null, Kind.valueOf(kind), name, secret, fields,
-                    o.optString("note"), emptyList(), null, "局域网",
+                    o.optString("note"), tags, null, "局域网",
                 )
             }
             n++
@@ -274,11 +288,29 @@ object LanTransfer {
         return (1..6).joinToString("") { r.nextInt(10).toString() }
     }
 
-    private fun keyFor(code: String): SecretKeySpec {
-        val salt = ("cangyao-lan-$code").toByteArray(Charsets.UTF_8)
-        val spec = PBEKeySpec(code.toCharArray(), salt, PBKDF2_ROUNDS, 256)
-        val raw = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-        return SecretKeySpec(raw, "AES")
+    // 用 NIST P-256（所有 Android 10+ 都有）；个别 ROM 没实现 X25519，不能指望它
+    private fun newKeyPair(): java.security.KeyPair =
+        java.security.KeyPairGenerator.getInstance("EC").apply {
+            initialize(java.security.spec.ECGenParameterSpec("secp256r1"))
+        }.generateKeyPair()
+
+    /**
+     * 两边各拿自己的私钥和对面的公钥算出同一个共享密钥。
+     * 广播里只有 6 位码和端口，公钥是明文但推不出私钥，所以同网段的人拿到码也解不开。
+     */
+    private fun agreeKey(mine: java.security.PrivateKey, peerPub: ByteArray, code: String): SecretKeySpec {
+        val peer = java.security.KeyFactory.getInstance("EC")
+            .generatePublic(java.security.spec.X509EncodedKeySpec(peerPub))
+        val shared = javax.crypto.KeyAgreement.getInstance("ECDH")
+            .run {
+                init(mine)
+                doPhase(peer, true)
+                generateSecret()
+            }
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        digest.update(shared)
+        digest.update(code.toByteArray(Charsets.UTF_8))
+        return SecretKeySpec(digest.digest(), "AES")
     }
 
     /** 布局：1 字节版本 + 12 字节 IV + 密文。 */

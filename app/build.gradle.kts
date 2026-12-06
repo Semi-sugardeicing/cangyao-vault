@@ -20,8 +20,8 @@ android {
         applicationId = "com.cangyao.vault"
         minSdk = 29
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.4.0"
+        versionCode = 7
+        versionName = "1.4.1"
         // 只出真机 ABI：四个全塞进去包会从 30 MB 涨到 80 MB
         ndk {
             abiFilters += mutableListOf("arm64-v8a", "armeabi-v7a")
